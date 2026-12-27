@@ -1,17 +1,46 @@
 # Crash Twinsanity -- Nintendo Switch homebrew (NRO). Milestone 0: pipeline check.
-# Builds with devKitPro's devkitA64 + libnx (devkitpro/devkita64 container in CI).
-# Output: crash_twinsanity.nro (icon, name and version packed in by switch_rules).
+#
+# Builds directly with devKitA64 + libnx, without libnx's switch_rules (its variable names
+# differed from what this Makefile expected in CI). Tools used, all shipped in devkitpro/devkita64:
+#   $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc   the cross compiler
+#   $(DEVKITPRO)/libnx/switch.specs, include/, lib/   libnx linking and headers
+#   nacptool   writes the NACP (title, author, version) file
+#   elf2nro    turns the ELF into an NRO with the icon and NACP packed in
 
 TARGET      := crash_twinsanity
-SOURCES     := src
+SRC         := src/main.c
 ICON        := icon.jpg
 
 APP_TITLE   := Crash Twinsanity
 APP_AUTHOR  := TwinsanityEvolved
 APP_VERSION := 0.0.1
 
-include $(DEVKITPRO)/libnx/switch_rules
+CC          := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc
+ARCH        := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
-# Explicit default goal: do not rely on switch_rules defining one.
-.DEFAULT_GOAL := all
-all: $(OUTPUT).nro
+CFLAGS      := -g -O2 -Wall -ffunction-sections $(ARCH) -D__SWITCH__ -I$(DEVKITPRO)/libnx/include
+LDFLAGS     := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH)
+LIBS        := -L$(DEVKITPRO)/libnx/lib -lnx
+
+OBJ         := $(SRC:.c=.o)
+ELF         := $(TARGET).elf
+NACP        := $(TARGET).nacp
+NRO         := $(TARGET).nro
+
+.PHONY: all clean
+all: $(NRO)
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(ELF): $(OBJ)
+	$(CC) $(LDFLAGS) $(OBJ) $(LIBS) -o $@
+
+$(NACP):
+	nacptool --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" $@
+
+$(NRO): $(ELF) $(NACP) $(ICON)
+	elf2nro $(ELF) $(NRO) --icon=$(ICON) --nacp=$(NACP)
+
+clean:
+	rm -f $(OBJ) $(ELF) $(NACP) $(NRO)
