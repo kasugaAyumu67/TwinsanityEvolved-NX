@@ -2,9 +2,9 @@ name: switch
 
 on:
   push:
-    paths: ["switch/**", ".github/workflows/switch.yml"]
+    paths: ["switch/**", "engine/engine/platform/switch/**", ".github/workflows/switch.yml"]
   pull_request:
-    paths: ["switch/**", ".github/workflows/switch.yml"]
+    paths: ["switch/**", "engine/engine/platform/switch/**", ".github/workflows/switch.yml"]
   workflow_dispatch:
 
 permissions:
@@ -18,6 +18,13 @@ jobs:
     container: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
     steps:
       - uses: actions/checkout@v4
+
+      - name: Syntax-check the Switch platform (real libnx headers)
+        run: |
+          $DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++ -std=c++17 -fsyntax-only -Wall -Wextra -Werror \
+            -march=armv8-a+crc+crypto -D__SWITCH__ \
+            -I$DEVKITPRO/libnx/include -Iengine \
+            engine/engine/platform/switch/platform_switch.cpp
 
       - name: Build the NRO
         working-directory: switch
