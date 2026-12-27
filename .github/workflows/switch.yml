@@ -21,9 +21,10 @@ jobs:
 
       - name: Syntax-check the Switch platform (real libnx headers)
         run: |
+          # libnx's headers are not warning-clean (missing-field-initializers); -isystem keeps them out of -Werror.
           $DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++ -std=c++17 -fsyntax-only -Wall -Wextra -Werror \
             -march=armv8-a+crc+crypto -D__SWITCH__ \
-            -I$DEVKITPRO/libnx/include -Iengine \
+            -isystem $DEVKITPRO/libnx/include -Iengine \
             engine/engine/platform/switch/platform_switch.cpp
 
       - name: Build the NRO
