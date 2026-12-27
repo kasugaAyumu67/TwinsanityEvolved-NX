@@ -2,9 +2,9 @@ name: switch
 
 on:
   push:
-    paths: ["switch/**", "engine/engine/platform/switch/**", ".github/workflows/switch.yml"]
+    paths: ["switch/**", "engine/engine/platform/**", ".github/workflows/switch.yml"]
   pull_request:
-    paths: ["switch/**", "engine/engine/platform/switch/**", ".github/workflows/switch.yml"]
+    paths: ["switch/**", "engine/engine/platform/**", ".github/workflows/switch.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,13 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Syntax-check the Switch platform (real libnx headers)
+      - name: Compile the Switch platform (real libnx headers)
         run: |
           # libnx's headers are not warning-clean (missing-field-initializers); -isystem keeps them out of -Werror.
-          $DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++ -std=c++17 -fsyntax-only -Wall -Wextra -Werror \
-            -march=armv8-a+crc+crypto -D__SWITCH__ \
-            -isystem $DEVKITPRO/libnx/include -Iengine \
-            engine/engine/platform/switch/platform_switch.cpp
+          CXX=$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++
+          FLAGS="-std=c++17 -Wall -Wextra -Werror -march=armv8-a+crc+crypto -D__SWITCH__ -isystem $DEVKITPRO/libnx/include -Iengine"
+          mkdir -p platform-objs
+          $CXX $FLAGS -c engine/engine/platform/platform.cpp -o platform-objs/platform.o
+          $CXX $FLAGS -c engine/engine/platform/switch/platform_switch.cpp -o platform-objs/platform_switch.o
+          ls -l platform-objs
 
       - name: Build the NRO
         working-directory: switch
