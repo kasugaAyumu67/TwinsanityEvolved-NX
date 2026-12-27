@@ -28,7 +28,9 @@ jobs:
         run: |
           test -f crash_twinsanity.nro
           ls -l crash_twinsanity.nro
-          file crash_twinsanity.nro
+          # The NRO header carries the magic "NRO0" at offset 0x10 (`file` is not in this image).
+          test "$(dd if=crash_twinsanity.nro bs=1 skip=16 count=4 2>/dev/null)" = "NRO0"
+          echo "NRO header OK"
 
       - uses: actions/upload-artifact@v4
         with:
