@@ -1,0 +1,38 @@
+name: switch
+
+on:
+  push:
+    paths: ["switch/**", ".github/workflows/switch.yml"]
+  pull_request:
+    paths: ["switch/**", ".github/workflows/switch.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nro:
+    name: Crash Twinsanity .nro (devkitA64 + libnx)
+    runs-on: ubuntu-24.04
+    # devKitPro's official build image. TODO: pin by digest once the first build is green
+    # (same policy as the Vita lane's vitasdk image).
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the NRO
+        working-directory: switch
+        run: make -j2
+
+      - name: Check the output
+        working-directory: switch
+        run: |
+          test -f crash_twinsanity.nro
+          ls -l crash_twinsanity.nro
+          file crash_twinsanity.nro
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crash-twinsanity-nro
+          path: switch/crash_twinsanity.nro
+          if-no-files-found: error
