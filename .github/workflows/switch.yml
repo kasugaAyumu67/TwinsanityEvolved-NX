@@ -19,11 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show libnx build rules (diagnostic)
-        run: |
-          ls -la $DEVKITPRO/libnx || true
-          sed -n '1,200p' $DEVKITPRO/libnx/switch_rules || true
-
       - name: Build the NRO
         working-directory: switch
         run: make -j2

@@ -9,7 +9,8 @@
 
 TARGET      := crash_twinsanity
 SRC         := src/main.c
-ICON        := icon.jpg
+# Use switch/icon.jpg when it is in the repo; otherwise libnx's default icon (ships in the image).
+ICON        := $(if $(wildcard icon.jpg),icon.jpg,$(DEVKITPRO)/libnx/default_icon.jpg)
 
 APP_TITLE   := Crash Twinsanity
 APP_AUTHOR  := TwinsanityEvolved
